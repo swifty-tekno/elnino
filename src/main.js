@@ -164,6 +164,9 @@ function set_status(text) {
 // twin of the red restart banner) telling the user the jailbreak is done.
 function show_success() {
   try {
+    const payloadList = document.getElementById('payload-list');
+    if (payloadList) payloadList.hidden = false;
+
     const el = document.getElementById('success-banner');
     if (el) {
       el.innerHTML =
