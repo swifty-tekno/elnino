@@ -163,41 +163,39 @@ async function load_payload(ev, btn, name, payloadUri) {
   try {
     if (ev) ev.preventDefault();
   } catch (ignore) {}
+  const note = document.getElementById('post-note');
   if (btn) btn.textContent = `Starting ${name}\u2026`;
+  if (note) note.textContent = 'Payloads';
+  //if (note) note.textContent = `Starting ${name}\u2026`;
 
-  // 1) Direct fetch to the loopback loader. elfldr answers 200 with ACAO: *.
   let sent = false;
   let timedOut = false;
+  let timer = 0;
   try {
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = ctl ? setTimeout(() => { timedOut = true; ctl.abort(); }, 2500) : 0;
+    timer = ctl ? setTimeout(() => { timedOut = true; ctl.abort(); }, 2500) : 0;
     const r = await fetch(payloadUri, {
       method: 'GET',
       mode: 'cors',
       signal: ctl ? ctl.signal : undefined,
     });
-    if (timer) clearTimeout(timer);
     sent = r.ok;
   } catch (ignore_fetch) {
     sent = timedOut; // request was delivered; only the response wait timed out
+  } finally {
+    if (timer) clearTimeout(timer);
   }
   if (sent) {
     if (btn) btn.textContent = name;
+    //if (note) note.textContent = `${name} is starting\u2026`;
     return;
   }
 
-  // 2) Mixed content / fetch blocked: open or navigate to the same loader URL.
-  //    The click is a user gesture, so window.open is normally allowed; if it
-  //    is blocked we navigate this tab instead.
-  let opened = null;
-  try {
-    opened = window.open(payloadUri, '_blank');
-  } catch (ignore_open) {}
-  if (!opened) {
-    location.href = payloadUri;
-    return;
-  }
   if (btn) btn.textContent = name;
+  if (note) {
+    note.textContent =
+      'Could not contact the payload loader. This page was kept open; check that elfldr is running and try again.';
+  }
 }
 
 //#region Firmware UI
