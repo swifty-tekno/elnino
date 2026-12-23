@@ -136,9 +136,71 @@ async function main() {
 
   show_success();
   logger.info(`pid = ${result.verdict}`);
-  show_payload_manager_button();
+  // show_payload_manager_button();
+  add_payload_button("Payload Manager", "https://github.com/itsPLK/ps5-payload-manager/releases/download/v0.6.6/pldmgr_v0.6.6.elf");
+  add_payload_button("nexHen", "https://github.com/ItsJokerZz/nexHEN/releases/latest/download/nexHEN-PS5.elf");
 }
 //#endregion
+
+function add_payload_button(name, url) {
+  const container = document.getElementById("post-jailbreak");
+  const btn = document.createElement("payload-button-" + name);
+  
+  btn.type = "button";
+  btn.textContent = name;
+  ELFLDR_PAYLOAD_URI = 
+    'http://127.0.0.1:9021/?uri=' + encodeURIComponent(url) + '&t=' + Date.now();
+  btn.href = ELFLDR_PAYLOAD_URI
+
+  btn.addEventListener("click", (ev) => {
+    LoadPayload(ev, btn, name, ELFLDR_PAYLOAD_URI);
+  });
+  container.appendChild(btn);
+}
+
+async function LoadPayload(ev, btn, name, payload_uri) {
+  try {
+    if (ev) ev.preventDefault();
+  } catch (ignore) {}
+  //const btn = document.getElementById("payload-button-" + name);
+  if (btn) btn.textContent = 'Starting ' + name + '\u2026';
+
+  // 1) Direct fetch to the loopback loader. elfldr answers 200 with ACAO: *.
+  let sent = false;
+  let timedOut = false;
+  try {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => { timedOut = true; ctl.abort(); }, 2500) : 0;
+    const r = await fetch(payload_uri, {
+      method: 'GET',
+      mode: 'cors',
+      signal: ctl ? ctl.signal : undefined,
+    });
+    if (timer) clearTimeout(timer);
+    sent = r.ok;
+  } catch (ignore_fetch) {
+    sent = timedOut; // request was delivered; only the response wait timed out
+  }
+  if (sent) {
+    //if (note) note.textContent = 'Payload Manager is starting\u2026 open http://127.0.0.1:8084/ in a moment.';
+    if (btn) btn.textContent = name;
+    return;
+  }
+
+  // 2) Mixed content / fetch blocked: open or navigate to the same loader URL.
+  //    The click is a user gesture, so window.open is normally allowed; if it
+  //    is blocked we navigate this tab instead.
+  let opened = null;
+  try {
+    opened = window.open(payload_uri, '_blank');
+  } catch (ignore_open) {}
+  if (!opened) {
+    location.href = payload_uri;
+    return;
+  }
+  //if (note) note.textContent = 'Payload Manager is starting\u2026 open http://127.0.0.1:8084/ in a moment.';
+  if (btn) btn.textContent = name;
+}
 
 //#region Payload Manager
 // On the PS5, 127.0.0.1 is the console itself: the bundled elfldr listens on
