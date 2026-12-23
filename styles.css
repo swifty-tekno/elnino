@@ -273,15 +273,30 @@ h2 { margin: 0; font-size: 15px; font-weight: 750; letter-spacing: -0.02em; }
   text-align: center;
 }
 
-.payload-list {
+.post-jailbreak {
   margin: 14px 0 0;
   padding: 14px 18px;
   border-radius: 10px;
-  background: var(--panel-bar);
-  border: 1px solid var(--line);
+  background: rgba(14, 165, 233, 0.12);
+  border: 1px solid rgba(14, 165, 233, 0.5);
+  text-align: center;
 }
-.payload-list h2 { margin: 0 0 8px; font-size: 15px; }
-.payload-list ul { margin: 0; padding-left: 20px; color: var(--muted); }
+
+.post-jailbreak p {
+  margin: 0 0 10px;
+  color: #7dd3fc;
+  font-size: 15px;
+}
+
+.post-link {
+  display: inline-block;
+  padding: 12px 22px;
+  border-radius: 10px;
+  background: #0ea5e9;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
 
 .empty-state { margin: 0; color: var(--muted); }
 .ellipsis { letter-spacing: 0.1em; }

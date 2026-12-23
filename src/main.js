@@ -136,6 +136,78 @@ async function main() {
 
   show_success();
   logger.info(`pid = ${result.verdict}`);
+  show_payload_manager_button();
+}
+//#endregion
+
+//#region Payload Manager
+// On the PS5, 127.0.0.1 is the console itself: the bundled elfldr listens on
+// port 9021 and accepts /?uri=<encoded url>, downloads that ELF and runs it.
+// https://github.com/itsPLK/ps5-payload-manager/releases/download/v0.6.6/pldmgr_v0.6.6.elf
+// https://github.com/ItsJokerZz/nexHEN/releases/latest/download/nexHEN-PS5.elf
+const PAYLOAD_MANAGER_URL =
+  (typeof window !== 'undefined' && window.PAYLOAD_MANAGER_URL) ||
+  'https://github.com/ItsJokerZz/nexHEN/releases/latest/download/nexHEN-PS5.elf';
+const ELFLDR_PAYLOAD_URI =
+  'http://127.0.0.1:9021/?uri=' + encodeURIComponent(PAYLOAD_MANAGER_URL) + '&t=' + Date.now();
+
+function show_payload_manager_button() {
+  try {
+    const panel = document.getElementById('post-jailbreak');
+    const btn = document.getElementById('open-pldmgr');
+    const note = document.getElementById('post-note');
+    if (btn) {
+      btn.href = ELFLDR_PAYLOAD_URI;
+      btn.addEventListener('click', load_payload_manager);
+    }
+    if (note) note.textContent = 'Jailbreak complete \u2014 load Payload Manager to manage your payloads.';
+    if (panel) panel.hidden = false;
+  } catch (ignore) {}
+}
+
+async function load_payload_manager(ev) {
+  try {
+    if (ev) ev.preventDefault();
+  } catch (ignore) {}
+  const btn = document.getElementById('open-pldmgr');
+  const note = document.getElementById('post-note');
+  if (btn) btn.textContent = 'Starting Payload Manager\u2026';
+
+  // 1) Direct fetch to the loopback loader. elfldr answers 200 with ACAO: *.
+  let sent = false;
+  let timedOut = false;
+  try {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => { timedOut = true; ctl.abort(); }, 2500) : 0;
+    const r = await fetch(ELFLDR_PAYLOAD_URI, {
+      method: 'GET',
+      mode: 'cors',
+      signal: ctl ? ctl.signal : undefined,
+    });
+    if (timer) clearTimeout(timer);
+    sent = r.ok;
+  } catch (ignore_fetch) {
+    sent = timedOut; // request was delivered; only the response wait timed out
+  }
+  if (sent) {
+    if (note) note.textContent = 'Payload Manager is starting\u2026 open http://127.0.0.1:8084/ in a moment.';
+    if (btn) btn.textContent = 'Load Package Manager';
+    return;
+  }
+
+  // 2) Mixed content / fetch blocked: open or navigate to the same loader URL.
+  //    The click is a user gesture, so window.open is normally allowed; if it
+  //    is blocked we navigate this tab instead.
+  let opened = null;
+  try {
+    opened = window.open(ELFLDR_PAYLOAD_URI, '_blank');
+  } catch (ignore_open) {}
+  if (!opened) {
+    location.href = ELFLDR_PAYLOAD_URI;
+    return;
+  }
+  if (note) note.textContent = 'Payload Manager is starting\u2026 open http://127.0.0.1:8084/ in a moment.';
+  if (btn) btn.textContent = 'Load Package Manager';
 }
 //#endregion
 
@@ -164,9 +236,6 @@ function set_status(text) {
 // twin of the red restart banner) telling the user the jailbreak is done.
 function show_success() {
   try {
-    const payloadList = document.getElementById('payload-list');
-    if (payloadList) payloadList.hidden = false;
-
     const el = document.getElementById('success-banner');
     if (el) {
       el.innerHTML =
