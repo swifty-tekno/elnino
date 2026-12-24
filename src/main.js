@@ -191,6 +191,18 @@ async function load_payload(ev, btn, name, payloadUri) {
     return;
   }
 
+  // 2) Mixed content / fetch blocked: open or navigate to the same loader URL.
+  //    The click is a user gesture, so window.open is normally allowed; if it
+  //    is blocked we navigate this tab instead.
+  let opened = null;
+  try {
+    opened = window.open(payload_uri, '_blank');
+  } catch (ignore_open) {}
+  if (!opened) {
+    location.href = payload_uri;
+    return;
+  }
+
   if (btn) btn.textContent = name;
   if (note) {
     note.textContent =
