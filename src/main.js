@@ -149,25 +149,30 @@ function add_payload_button(name, url) {
   btn.type = 'button';
   btn.className = 'post-link';
   btn.textContent = name;
-  const payloadUri =
-    'http://127.0.0.1:9021/?uri=' + encodeURIComponent(url) + '&t=' + Date.now();
 
   btn.addEventListener('click', (ev) => {
-    load_payload(ev, btn, name, payloadUri);
+    load_payload(ev, btn, name, url);
   });
   container.appendChild(btn);
   container.hidden = false;
 }
 
-async function load_payload(ev, btn, name, payloadUri) {
+async function load_payload(ev, btn, name, url) {
   try {
     if (ev) ev.preventDefault();
   } catch (ignore) {}
   const note = document.getElementById('post-note');
-  if (btn) btn.textContent = `Starting ${name}\u2026`;
-  if (note) note.textContent = 'Payloads';
-  //if (note) note.textContent = `Starting ${name}\u2026`;
+  const payloadUri =
+    'http://127.0.0.1:9021/?uri=' + encodeURIComponent(url) + '&t=' + Date.now();
 
+  if (btn) {
+    btn.textContent = `Starting ${name}\u2026`;
+    btn.href = payloadUri;
+  }
+  // reset the note to "Payloads" so that if the user clicks multiple payloads in a row, they don't see the previous payload's error message.
+  if (note) note.textContent = 'Payloads';
+
+  // 1) Direct fetch to the loopback loader. elfldr answers 200 with ACAO: *.
   let sent = false;
   let timedOut = false;
   let timer = 0;
@@ -196,10 +201,10 @@ async function load_payload(ev, btn, name, payloadUri) {
   //    is blocked we navigate this tab instead.
   let opened = null;
   try {
-    opened = window.open(payload_uri, '_blank');
+    opened = window.open(payloadUri, '_blank');
   } catch (ignore_open) {}
   if (!opened) {
-    location.href = payload_uri;
+    location.href = payloadUri;
     return;
   }
 
