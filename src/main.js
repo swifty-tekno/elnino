@@ -134,7 +134,8 @@ async function main() {
     return;
   }
 
-  show_success();
+  const already_jailbroken = result.verdict.startsWith('ALREADY_JAILBROKEN');
+  show_success(already_jailbroken);
   logger.info(`pid = ${result.verdict}`);
   add_payload_button('Payload Manager', 'https://github.com/itsPLK/ps5-payload-manager/releases/download/v0.6.6/pldmgr_v0.6.6.elf');
   add_payload_button('nexHen', 'https://github.com/ItsJokerZz/nexHEN/releases/latest/download/nexHEN-PS5.elf');
@@ -238,15 +239,22 @@ function set_status(text) {
 
 // Shown once when the chain succeeds: a success banner at the bottom (the green
 // twin of the red restart banner) telling the user the jailbreak is done.
-function show_success() {
+function show_success(already_jailbroken = false) {
   try {
     const el = document.getElementById('success-banner');
     if (el) {
       el.innerHTML =
-        '\uD83C\uDFC4 <strong>Jailbreak complete!</strong> ElNino rode the wave all the way in &mdash; your PS5 is yours now. Go have some fun. \uD83E\uDD19';
+        already_jailbroken
+          ? '\uD83C\uDFC4 <strong>Already jailbroken!</strong> ElNino detected a successful jailbreak from this boot and skipped the kernel write. \uD83E\uDD19'
+          : '\uD83C\uDFC4 <strong>Jailbreak complete!</strong> ElNino rode the wave all the way in &mdash; your PS5 is yours now. Go have some fun. \uD83E\uDD19';
       el.hidden = false;
     }
-    set_status('Jailbroken');
+    set_status(already_jailbroken ? 'Already jailbroken' : 'Jailbroken');
+
+    const note = document.getElementById('post-note');
+    if (note && already_jailbroken) {
+      note.textContent = 'This boot is already jailbroken. Payloads are available below.';
+    }
   } catch (ignore) {}
 }
 //#endregion
